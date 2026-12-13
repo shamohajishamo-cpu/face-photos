@@ -156,6 +156,7 @@ document.getElementById("capture").onclick = async () => {
   stream.getTracks().forEach(track => track.stop());
 };
 document.getElementById("thumbnail").addEventListener("click", async () => {
+  alert("تم الضغط على الصورة");
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
