@@ -29,6 +29,12 @@ main {
   position: relative;
   width: 100%;
   cursor: pointer;
+  display: block;
+}
+
+#start[hidden] {
+  display: none !important;
+}
 }
 .thumbnail img {
   width: 100%;
@@ -82,7 +88,7 @@ video {
     <img
       src="thumbnail.png.PNG"
       alt="صورة معاينة الصفحة">
-    <div class="play">▶</div>
+  <div class="play" id="playButton">▶</div>
   </div>
 
   <div class="card">
