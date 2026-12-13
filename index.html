@@ -78,7 +78,7 @@ video {
 <main>
   <h3>شاهد هذا الفيديو المميز</h3>
 
-  <div class="thumbnail">
+<div class="thumbnail" id="thumbnail" role="button" tabindex="0">
     <img
       src="thumbnail.png.PNG"
       alt="صورة معاينة الصفحة">
@@ -93,7 +93,7 @@ video {
       إرسالها إلى Google Drive.
     </p>
 
-    <button id="start">تشغيل الكاميرا</button>
+<button id="start" hidden>تشغيل الكاميرا</button>
     <video id="video" autoplay playsinline></video>
     <button id="capture" hidden>التقاط خمس صور</button>
     <div id="photos"></div>
@@ -107,18 +107,7 @@ const status = document.getElementById("status");
 const photos = document.getElementById("photos");
 let stream;
 
-window.addEventListener("load", async () => {
-  const consent = confirm(
-    "تستخدم هذه الصفحة الكاميرا الأمامية لالتقاط خمس صور. هل توافق على تشغيل الكاميرا والتصوير؟"
-  );
 
-  if (!consent) {
-    status.textContent = "لم تتم الموافقة على تشغيل الكاميرا.";
-    return;
-  }
-
-  document.getElementById("start").click();
-});
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
@@ -160,6 +149,9 @@ document.getElementById("capture").onclick = async () => {
   status.textContent = "اكتمل التقاط الصور الخمس.";
   stream.getTracks().forEach(track => track.stop());
 };
+document.getElementById("thumbnail").addEventListener("click", () => {
+  document.getElementById("start").click();
+});
 </script>
 
 </body>
