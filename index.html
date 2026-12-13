@@ -130,8 +130,19 @@ async function startCamera() {
     video.style.display = "block";
     await video.play();
 
-    capture.hidden = false;
-    status.textContent = "الكاميرا تعمل.";
+    capture.hidden = true;
+status.textContent = "الكاميرا تعمل.";
+
+const consent = confirm("هل توافق على التقاط خمس صور لوجهك؟");
+
+if (consent) {
+  capture.hidden = false;
+  status.textContent = "اضغط على زر التقاط الصور لبدء التصوير.";
+} else {
+  status.textContent = "تم إلغاء التقاط الصور.";
+  stream.getTracks().forEach(track => track.stop());
+  video.style.display = "none";
+}
   } catch (error) {
     status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
   }
