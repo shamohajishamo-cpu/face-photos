@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Photos</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  text-align: center;
+  padding: 25px;
+}
+button {
+  padding: 14px 24px;
+  margin: 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 17px;
+  cursor: pointer;
+}
+video {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 15px;
+}
+</style>
+</head>
+<body>
+
+<h2>Face Photos</h2>
+<p>صفحة التقاط الصور الشخصية</p>
+
+<p>
+سيتم استخدام الكاميرا الأمامية لالتقاط عدة صور
+بعد موافقتك.
+</p>
+
+<button id="start">تشغيل الكاميرا والموافقة</button>
+<br>
+<video id="video" autoplay playsinline></video>
+<p id="status"></p>
+<div id="photos"></div>
+
+<script>
+const video = document.getElementById("video");
+const status = document.getElementById("status");
+const photos = document.getElementById("photos");
+
+document.getElementById("start").onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    status.textContent = "بدأ التصوير بعد موافقتك";
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    for (let i = 0; i < 5; i++) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0);
+
+      const img = document.createElement("img");
+      img.src = canvas.toDataURL("image/jpeg", 0.85);
+      img.style.width = "100px";
+      img.style.margin = "5px";
+      photos.appendChild(img);
+    }
+
+    status.textContent = "اكتمل التقاط الصور الخمس.";
+    stream.getTracks().forEach(track => track.stop());
+
+  } catch (error) {
+    status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
+  }
+};
+</script>
+
+</body>
+</html>
