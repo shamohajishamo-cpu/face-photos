@@ -108,13 +108,19 @@ video {
 </main>
 
 <script>
+
 const video = document.getElementById("video");
 const status = document.getElementById("status");
 const photos = document.getElementById("photos");
+const thumbnail = document.getElementById("thumbnail");
+const capture = document.getElementById("capture");
+
 let stream;
 
-
+async function startCamera() {
   try {
+    status.textContent = "بانتظار إذن تشغيل الكاميرا...";
+
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
       audio: false
@@ -124,14 +130,16 @@ let stream;
     video.style.display = "block";
     await video.play();
 
-    document.getElementById("capture").hidden = false;
-    status.textContent = "الكاميرا تعمل. يمكنك التقاط الصور.";
+    capture.hidden = false;
+    status.textContent = "الكاميرا تعمل.";
   } catch (error) {
     status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
   }
-};
+}
 
-document.getElementById("capture").onclick = async () => {
+thumbnail.addEventListener("click", startCamera);
+
+capture.addEventListener("click", async () => {
   photos.innerHTML = "";
   status.textContent = "جارٍ التقاط الصور...";
 
@@ -154,25 +162,8 @@ document.getElementById("capture").onclick = async () => {
 
   status.textContent = "اكتمل التقاط الصور الخمس.";
   stream.getTracks().forEach(track => track.stop());
-};
-document.getElementById("thumbnail").addEventListener("click", async () => {
-  alert("تم الضغط على الصورة");
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
-      audio: false
-    });
-
-    video.srcObject = stream;
-    video.style.display = "block";
-    await video.play();
-
-    document.getElementById("capture").hidden = false;
-    status.textContent = "الكاميرا تعمل. يمكنك التقاط الصور.";
-  } catch (error) {
-    status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
-  }
 });
+
 </script>
 
 </body>
