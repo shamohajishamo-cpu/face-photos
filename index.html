@@ -155,8 +155,22 @@ document.getElementById("capture").onclick = async () => {
   status.textContent = "اكتمل التقاط الصور الخمس.";
   stream.getTracks().forEach(track => track.stop());
 };
-document.getElementById("thumbnail").addEventListener("click", () => {
-  document.getElementById("start").click();
+document.getElementById("thumbnail").addEventListener("click", async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = stream;
+    video.style.display = "block";
+    await video.play();
+
+    document.getElementById("capture").hidden = false;
+    status.textContent = "الكاميرا تعمل. يمكنك التقاط الصور.";
+  } catch (error) {
+    status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
+  }
 });
 </script>
 
