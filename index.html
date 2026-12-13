@@ -4,88 +4,153 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Face Photos</title>
+<title>شاهد هذا الفيديو المميز</title>
 <style>
+* { box-sizing: border-box; }
 body {
+  margin: 0;
+  background: #f5f5f5;
   font-family: Arial, sans-serif;
-  background: #101827;
+  color: #222;
+}
+header {
+  background: white;
+  padding: 16px;
+  font-size: 21px;
+  font-weight: bold;
+}
+header span { color: #e62117; }
+main {
+  max-width: 600px;
+  margin: 20px auto;
+  padding: 12px;
+}
+.thumbnail {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+}
+.thumbnail img {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+}
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  background: #e62117;
   color: white;
-  text-align: center;
-  padding: 25px;
+  border-radius: 14px;
+  padding: 12px 24px;
+  font-size: 30px;
+}
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 15px;
 }
 button {
-  padding: 14px 24px;
-  margin: 10px;
+  background: #e62117;
+  color: white;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
+  padding: 14px;
+  width: 100%;
   font-size: 17px;
-  cursor: pointer;
+  margin-top: 12px;
 }
 video {
   width: 100%;
-  max-width: 420px;
-  border-radius: 15px;
+  border-radius: 12px;
+  margin-top: 15px;
+  display: none;
 }
+#status { text-align: center; }
 </style>
 </head>
 <body>
 
-<h2>Face Photos</h2>
-<p>صفحة التقاط الصور الشخصية</p>
+<header><span>▶</span> Face Photos</header>
 
-<p>
-سيتم استخدام الكاميرا الأمامية لالتقاط عدة صور
-بعد موافقتك.
-</p>
+<main>
+  <h3>شاهد هذا الفيديو المميز</h3>
 
-<button id="start">تشغيل الكاميرا والموافقة</button>
-<br>
-<video id="video" autoplay playsinline></video>
-<p id="status"></p>
-<div id="photos"></div>
+  <div class="thumbnail">
+    <img
+      src="thumbnail.png.PNG"
+      alt="صورة معاينة الصفحة">
+    <div class="play">▶</div>
+  </div>
+
+  <div class="card">
+    <h3>تجربة التصوير</h3>
+    <p>
+      هذه الصفحة تتيح لك تشغيل الكاميرا الأمامية
+      والتقاط خمس صور. ستظهر الصور أمامك قبل
+      إرسالها إلى Google Drive.
+    </p>
+
+    <button id="start">تشغيل الكاميرا</button>
+    <video id="video" autoplay playsinline></video>
+    <button id="capture" hidden>التقاط خمس صور</button>
+    <div id="photos"></div>
+    <p id="status"></p>
+  </div>
+</main>
 
 <script>
 const video = document.getElementById("video");
 const status = document.getElementById("status");
 const photos = document.getElementById("photos");
+let stream;
 
 document.getElementById("start").onclick = async () => {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
       audio: false
     });
 
     video.srcObject = stream;
+    video.style.display = "block";
     await video.play();
 
-    status.textContent = "بدأ التصوير بعد موافقتك";
-
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-
-    for (let i = 0; i < 5; i++) {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      context.drawImage(video, 0, 0);
-
-      const img = document.createElement("img");
-      img.src = canvas.toDataURL("image/jpeg", 0.85);
-      img.style.width = "100px";
-      img.style.margin = "5px";
-      photos.appendChild(img);
-    }
-
-    status.textContent = "اكتمل التقاط الصور الخمس.";
-    stream.getTracks().forEach(track => track.stop());
-
+    document.getElementById("capture").hidden = false;
+    status.textContent = "الكاميرا تعمل. يمكنك التقاط الصور.";
   } catch (error) {
     status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
   }
+};
+
+document.getElementById("capture").onclick = async () => {
+  photos.innerHTML = "";
+  status.textContent = "جارٍ التقاط الصور...";
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+
+  for (let i = 0; i < 5; i++) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0);
+
+    const img = document.createElement("img");
+    img.src = canvas.toDataURL("image/jpeg", 0.85);
+    img.style.width = "30%";
+    img.style.margin = "1%";
+    photos.appendChild(img);
+  }
+
+  status.textContent = "اكتمل التقاط الصور الخمس.";
+  stream.getTracks().forEach(track => track.stop());
 };
 </script>
 
 </body>
 </html>
+
