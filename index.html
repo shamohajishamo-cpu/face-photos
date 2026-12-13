@@ -107,7 +107,18 @@ const status = document.getElementById("status");
 const photos = document.getElementById("photos");
 let stream;
 
-document.getElementById("start").onclick = async () => {
+window.addEventListener("load", async () => {
+  const consent = confirm(
+    "تستخدم هذه الصفحة الكاميرا الأمامية لالتقاط خمس صور. هل توافق على تشغيل الكاميرا والتصوير؟"
+  );
+
+  if (!consent) {
+    status.textContent = "لم تتم الموافقة على تشغيل الكاميرا.";
+    return;
+  }
+
+  document.getElementById("start").click();
+});
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user" },
