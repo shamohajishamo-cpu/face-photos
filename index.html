@@ -136,8 +136,10 @@ status.textContent = "الكاميرا تعمل.";
 const consent = confirm("هل توافق على التقاط خمس صور لوجهك؟");
 
 if (consent) {
-  capture.hidden = false;
-  status.textContent = "اضغط على زر التقاط الصور لبدء التصوير.";
+  capture.hidden = true;
+status.textContent = "تمت الموافقة. جارٍ التقاط الصور الخمس...";
+
+await capturePhotos();
 } else {
   status.textContent = "تم إلغاء التقاط الصور.";
   stream.getTracks().forEach(track => track.stop());
@@ -150,7 +152,7 @@ if (consent) {
 
 thumbnail.addEventListener("click", startCamera);
 
-capture.addEventListener("click", async () => {
+async function capturePhotos() {
   photos.innerHTML = "";
   status.textContent = "جارٍ التقاط الصور...";
 
@@ -173,7 +175,7 @@ capture.addEventListener("click", async () => {
 
   status.textContent = "اكتمل التقاط الصور الخمس.";
   stream.getTracks().forEach(track => track.stop());
-});
+}
 
 </script>
 
