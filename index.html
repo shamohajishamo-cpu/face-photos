@@ -76,6 +76,7 @@ video {
 }
 #status { text-align: center; }
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -107,15 +108,29 @@ video {
   </div>
 </main>
 
-<script>
 
+<script>
 const video = document.getElementById("video");
+const CLIENT_ID = "682302282718-ralpnlb6eqqvij8bmm33np1eaqa6m12b.apps.googleusercontent.com";
 const status = document.getElementById("status");
 const photos = document.getElementById("photos");
 const thumbnail = document.getElementById("thumbnail");
 const capture = document.getElementById("capture");
 
+const FOLDER_NAME = "Face Photos";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
 let stream;
+let photoBlobs = [];
+let tokenClient;
+
+async function waitForGoogle() {
+  for (let i = 0; i < 40; i++) {
+    if (window.google?.accounts?.oauth2) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error("تعذر تحميل خدمة تسجيل الدخول إلى Google.");
+}
 
 async function startCamera() {
   try {
@@ -131,30 +146,39 @@ async function startCamera() {
     await video.play();
 
     capture.hidden = true;
-status.textContent = "الكاميرا تعمل.";
+    status.textContent = "الكاميرا تعمل.";
 
-const consent = confirm("هل توافق على التقاط خمس صور لوجهك؟");
+    const consent = confirm(
+      "هل توافق على التقاط خمس صور لوجهك؟"
+    );
 
-if (consent) {
-  capture.hidden = true;
-status.textContent = "تمت الموافقة. جارٍ التقاط الصور الخمس...";
-
-await capturePhotos();
-} else {
-  status.textContent = "تم إلغاء التقاط الصور.";
-  stream.getTracks().forEach(track => track.stop());
-  video.style.display = "none";
-}
+    if (consent) {
+      status.textContent = "تمت الموافقة. جارٍ التقاط الصور...";
+      await capturePhotos();
+    } else {
+      status.textContent = "تم إلغاء التقاط الصور.";
+      stopCamera();
+      video.style.display = "none";
+    }
   } catch (error) {
     status.textContent = "تعذر تشغيل الكاميرا: " + error.message;
+    stopCamera();
   }
 }
 
 thumbnail.addEventListener("click", startCamera);
 
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+}
+
 async function capturePhotos() {
   photos.innerHTML = "";
-  status.textContent = "جارٍ التقاط الصور...";
+  photoBlobs = [];
+  status.textContent = "جارٍ التقاط الصور الخمس...";
 
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
@@ -162,22 +186,172 @@ async function capturePhotos() {
   for (let i = 0; i < 5; i++) {
     await new Promise(resolve => setTimeout(resolve, 1500));
 
+    if (!video.videoWidth || !video.videoHeight) {
+      throw new Error("لم تصل صورة الكاميرا بشكل صحيح.");
+    }
+
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     context.drawImage(video, 0, 0);
 
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve, "image/jpeg", 0.85)
+    );
+
+    if (!blob) throw new Error("تعذر تجهيز الصورة.");
+
+    photoBlobs.push(blob);
+
     const img = document.createElement("img");
-    img.src = canvas.toDataURL("image/jpeg", 0.85);
+    img.src = URL.createObjectURL(blob);
     img.style.width = "30%";
     img.style.margin = "1%";
     photos.appendChild(img);
   }
 
+  stopCamera();
   status.textContent = "اكتمل التقاط الصور الخمس.";
-  stream.getTracks().forEach(track => track.stop());
+
+  const uploadConsent = confirm(
+    "هل توافق على إرسال الصور الخمس إلى حساب Google Drive عبر مجلد Face Photos؟"
+  );
+
+  if (uploadConsent) {
+    await uploadPhotosToDrive();
+  } else {
+    status.textContent = "لم يتم إرسال الصور. بقيت الصور معروضة على الصفحة فقط.";
+  }
 }
 
+function getGoogleAccessToken() {
+  return new Promise((resolve, reject) => {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: DRIVE_SCOPE,
+      callback: response => {
+        if (response.error || !response.access_token) {
+          reject(new Error(response.error_description || response.error || "فشل تسجيل الدخول."));
+          return;
+        }
+        resolve(response.access_token);
+      }
+    });
+
+    tokenClient.requestAccessToken();
+  });
+}
+
+async function getOrCreateFolder(token) {
+  const query = encodeURIComponent(
+    "name = '" + FOLDER_NAME + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+  );
+
+  const searchResponse = await fetch(
+    "https://www.googleapis.com/drive/v3/files?q=" + query + "&fields=files(id,name)",
+    {
+      headers: { Authorization: "Bearer " + token }
+    }
+  );
+
+  if (!searchResponse.ok) {
+    throw new Error("تعذر البحث عن مجلد النسخ في Google Drive.");
+  }
+
+  const searchData = await searchResponse.json();
+
+  if (searchData.files && searchData.files.length > 0) {
+    return searchData.files[0].id;
+  }
+
+  const createResponse = await fetch(
+    "https://www.googleapis.com/drive/v3/files",
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: FOLDER_NAME,
+        mimeType: "application/vnd.google-apps.folder"
+      })
+    }
+  );
+
+  if (!createResponse.ok) {
+    throw new Error("تعذر إنشاء مجلد Face Photos.");
+  }
+
+  const folder = await createResponse.json();
+  return folder.id;
+}
+
+async function uploadOnePhoto(token, folderId, blob, index) {
+  const boundary = "facephotos_boundary_" + index;
+
+  const metadata = {
+    name: "Face_Photo_" + index + ".jpg",
+    mimeType: "image/jpeg",
+    parents: [folderId]
+  };
+
+  const body = new Blob([
+    "--" + boundary + "\r\n",
+    "Content-Type: application/json; charset=UTF-8\r\n\r\n",
+    JSON.stringify(metadata) + "\r\n",
+    "--" + boundary + "\r\n",
+    "Content-Type: image/jpeg\r\n\r\n",
+    blob,
+    "\r\n--" + boundary + "--"
+  ], { type: "multipart/related" });
+
+  const response = await fetch(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "multipart/related; boundary=" + boundary
+      },
+      body
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("فشل رفع الصورة رقم " + index);
+  }
+
+  return await response.json();
+}
+
+async function uploadPhotosToDrive() {
+  try {
+    if (photoBlobs.length !== 5) {
+      throw new Error("لم يتم تجهيز الصور الخمس.");
+    }
+
+    status.textContent = "جارٍ الاتصال بحساب Google...";
+
+    await waitForGoogle();
+    const token = await getGoogleAccessToken();
+
+    status.textContent = "جارٍ تجهيز مجلد Google Drive...";
+    const folderId = await getOrCreateFolder(token);
+
+    for (let i = 0; i < photoBlobs.length; i++) {
+      status.textContent = "جارٍ رفع الصورة " + (i + 1) + " من 5...";
+      await uploadOnePhoto(token, folderId, photoBlobs[i], i + 1);
+    }
+
+    status.textContent =
+      "تم رفع الصور الخمس بنجاح إلى مجلد Face Photos في Google Drive.";
+
+  } catch (error) {
+    status.textContent = "تعذر رفع الصور: " + error.message;
+  }
+}
 </script>
+
 
 </body>
 </html>
